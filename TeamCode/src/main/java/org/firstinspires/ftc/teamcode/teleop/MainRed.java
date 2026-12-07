@@ -41,9 +41,6 @@ public class MainRed extends OpMode {
             forward = -gamepad1.left_stick_x;
             rotate = -gamepad1.right_stick_x;
 
-            dbMotorPowerVals = drive.setMotorListAndNormalize(strafe, forward, rotate);
-            drive.setDbMotorPowers(dbMotorPowerVals);
-
             // Timer
             telemetry.addData("Time Remaining", "%.1f sec", timeLimit - matchTimer.seconds());
             if (gamepad1.a) {
@@ -57,5 +54,7 @@ public class MainRed extends OpMode {
                 matchTimer.reset();
             }
         }
+
+
     }
 }

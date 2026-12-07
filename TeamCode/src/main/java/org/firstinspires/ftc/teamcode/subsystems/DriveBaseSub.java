@@ -2,21 +2,21 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.gamepad1;
 
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.constants.DriveBaseConstants;
-
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.hardware.IMU;
 
 public class DriveBaseSub {
-    // TODO
-
-    // this file may not be exclusively for setting up the drive base but also for running it
-    // similar to 33748 Decode w/ the subsystems?
 
     private DcMotor driveMotorFL, driveMotorFR, driveMotorBL, driveMotorBR;
-    private GoBildaPinpointDriver pinpoint;
+    private double heading;
+
+    // maybe add a deadband
+    private IMU imu;
 
     public void init(HardwareMap hardwareMap) {
         // hardware mapping
@@ -25,7 +25,12 @@ public class DriveBaseSub {
         driveMotorBL = hardwareMap.get(DcMotor.class, DriveBaseConstants.DB_MOTOR_BL);
         driveMotorBR = hardwareMap.get(DcMotor.class, DriveBaseConstants.DB_MOTOR_BR);
 
-        // direction setting
+        // RUN_USING_ENCODER sets it to aim towards target velocity, encoder verifies that it is doing that. You'll probably want this
+        // driveMotorFL.setMode((DcMotor.RunMode.RUN_USING_ENCODER));
+        // driveMotorFR.setMode((DcMotor.RunMode.RUN_USING_ENCODER));
+        //driveMotorBR.setMode((DcMotor.RunMode.RUN_USING_ENCODER));
+        // driveMotorBL.setMode((DcMotor.RunMode.RUN_USING_ENCODER));
+
         driveMotorFL.setDirection(DriveBaseConstants.LEFT_DIR);
         driveMotorBL.setDirection(DriveBaseConstants.LEFT_DIR);
         driveMotorFR.setDirection(DriveBaseConstants.RIGHT_DIR);
@@ -37,9 +42,62 @@ public class DriveBaseSub {
         driveMotorBR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         driveMotorBL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-        // Pinpoint/odometry
-        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, DriveBaseConstants.DB_PINPOINT);
+        // This thing may or may not be useful?
 
+        // orientation of robot using the control hub & USB-C port
+        // sideways on the wall in our robot
+        //imu = hardwareMap.get(IMU.class, "imu"); // THIS CAN BE NAMED SOMETHIME COMPLETELY DIFFERENT!! PLS CHECK!!
+        //RevHubOrientationOnRobot revOrientation = new RevHubOrientationOnRobot(
+        //        RevHubOrientationOnRobot.LogoFacingDirection.LEFT, // assumes it's on right wall facing inwards
+        //        RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD // same as last line
+        //);
+
+        //imu.initialize(new IMU.Parameters(revOrientation));
+
+    }
+
+    public void drive(double forward, double strafe, double rotate) {
+        //double motorFLPower = forward + strafe + rotate;
+        //double motorFRPower = forward - strafe - rotate;
+        //double motorBRPower = forward + strafe - rotate;
+        //double motorBLPower = forward - strafe + rotate;
+
+        double motorFLPower = forward + strafe + rotate;
+        double motorFRPower = -forward - strafe - -rotate;
+        double motorBRPower = -forward + strafe - -rotate;
+        double motorBLPower = forward - strafe + rotate;
+
+
+        double maxPower = 1.0;
+
+        // normalize
+        maxPower = Math.max(maxPower, Math.abs(motorFLPower));
+        maxPower = Math.max(maxPower, Math.abs(motorFRPower));
+        maxPower = Math.max(maxPower, Math.abs(motorBRPower));
+        maxPower = Math.max(maxPower, Math.abs(motorBLPower));
+
+        driveMotorFL.setPower(motorFLPower / maxPower);
+        driveMotorFR.setPower(-motorFRPower / maxPower);
+        driveMotorBR.setPower(-motorBRPower / maxPower);
+        driveMotorBL.setPower(motorBLPower / maxPower);
+
+    }
+
+    public void driveFieldOriented(double forward, double strafe, double rotate, double heading) {
+
+
+        // if you think of the unit circle this all makes perfect sense
+        double theta = Math.atan2(forward, strafe);
+        double radius = Math.hypot(strafe, forward);
+
+        // gets current angle and converts
+        theta = AngleUnit.normalizeRadians(theta - -heading);
+
+        // translate polar coordinates back into cartisian coordinates
+        double newForward = radius * Math.sin(theta);
+        double newStrafe = radius * Math.cos(theta);
+
+        this.drive(newForward, newStrafe, -rotate);
     }
 
     public void stopDriveBase() {
@@ -48,52 +106,5 @@ public class DriveBaseSub {
         driveMotorBL.setPower(0);
         driveMotorBR.setPower(0);
     }
-
-    public void driveForward(double speed) {
-        driveMotorFL.setPower(-speed); // ccw
-        driveMotorBL.setPower(speed); // ccw
-        driveMotorFR.setPower(speed); // cw
-        driveMotorBR.setPower(-speed); // cw
-    }
-
-    public void setDbMotorPowers(float[] list) {
-        driveMotorFL.setPower(list[0]);
-        driveMotorFR.setPower(list[1]);
-        driveMotorBR.setPower(list[2]);
-        driveMotorBL.setPower(list[3]);
-    }
-
-
-    public float[] setMotorListAndNormalize(float strafe, float forward, float rotate) {
-        float[] powerVals = new float[4];
-        powerVals[0] = (strafe + forward) + rotate; // FL
-        powerVals[1] = -1 * ((strafe - forward) - rotate); // FR, need to flip so that rotate works properly
-        powerVals[2] = (strafe + forward) - rotate; // BR
-        powerVals[3] = -1 * ((strafe - forward) + rotate); // BL, flip for rotation
-        powerVals = this.getNormalizationList(powerVals);
-        return powerVals;
-    }
-
-    public float[] getNormalizationList(float[] list) {
-        float maximum = listMax(list);
-        if (maximum > 1) {
-            for (int i = 0; i <= 3; i++) {
-                list[i] = list[i] / maximum;
-            }
-        }
-        // This will give you an array of normalized speeds for the motors, i.e. GIGA USEFUL
-        return list;
-    }
-
-    public static float listMax(float[] list) {
-        float maximum = 0;
-        for (int i = 0; i <= 3; i++) {
-            if (Math.abs(list[i]) > maximum) {
-                maximum = Math.abs(list[i]);
-            }
-        }
-        return maximum;
-    }
-
 
 }

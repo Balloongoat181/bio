@@ -2,9 +2,9 @@ package org.firstinspires.ftc.teamcode.constants;
 
 public class ShooterConstants {
 
-    // public final static String SH_FLYWHEEL = "flywheel name goes here"
-    // public static double SH_TARGET_RPM = RPM number
-    // public static double SH_MAX_TARGET_RPM
+    public final static String SH_FLYWHEEL = "shooterMotor"; // wrong name
+
+
 
     // have PID constants here (good luck future me)
 
