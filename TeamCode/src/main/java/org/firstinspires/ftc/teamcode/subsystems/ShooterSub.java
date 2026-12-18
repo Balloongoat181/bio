@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.telemetry;
-
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -11,7 +9,6 @@ import org.firstinspires.ftc.teamcode.constants.IntakeConstants;
 import org.firstinspires.ftc.teamcode.constants.ShooterConstants;
 
 public class ShooterSub {
-    private int targetRPM;
     private DcMotorEx flywheel;
     private DcMotorEx feeder;
 
@@ -20,37 +17,53 @@ public class ShooterSub {
         flywheel.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
-
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         feeder = hardwareMap.get(DcMotorEx.class, IntakeConstants.INTAKE_FEEDER);
     }
 
 
-    public void shoot(double tps, boolean feederToggle, double trigger, IntakeSub intake) {
-        if (trigger != 0) {
-            flywheel.setVelocity(tps);
+    // TODO, make it so the shooter can shoot
 
-            if (feederToggle) {
-                intake.intakeIn(-0.5);
-                feeder.setPower(0.5);
-            }
-        }
-        else {
-            flywheel.setVelocity(0);
-            feeder.setPower(0);
+    public void setVelocity(double tps) {
+        flywheel.setVelocity(tps);
+    }
+
+    public void reverseFlywheel() {
+        flywheel.setPower(-0.4); // may have to invert
+    }
+
+    public void reverseFeeder() {
+        feeder.setPower(-0.4); // may have to reverse
+    }
+
+    public double getTps() {
+        return flywheel.getVelocity();
+    }
+
+    public void setPidfCoefficients(double p, double i, double d, double f) {
+        flywheel.setVelocityPIDFCoefficients(p, i, d, f);
+    }
+
+    public void feed(double flywheelRPM, IntakeSub intakeSub) {
+        if (flywheelRPM >  3200 - 50) {
+            feeder.setPower(0.5);
+            intakeSub.intakeIn(0.75);
+        } else {
+            feeder.setPower(0.0);
         }
     }
 
-    public void reverseFooder(boolean a_toggle) {
-        if (a_toggle) {
-            flywheel.setPower(-0.4);
-            feeder.setPower(-0.4);
-        }
+    public void setTargetRpm(int rpm) {
+        ShooterConstants.targetRpm = rpm;
     }
 
-    public double calcRPM(double tpr, int trpm) {
-        return (trpm * tpr) / 60;
+    public void revFlywheel(boolean b_button) {
+        if (b_button) {
+            setTargetRpm(3200);
+        } else {
+            setTargetRpm(2500);
+        }
     }
 
 }

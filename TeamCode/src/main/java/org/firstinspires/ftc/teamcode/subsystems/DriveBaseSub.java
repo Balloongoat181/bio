@@ -100,6 +100,12 @@ public class DriveBaseSub {
         this.drive(newForward, newStrafe, -rotate);
     }
 
+    public void zeroOdometry(boolean x_button, GoBildaPinpointDriver pinpoint) {
+        if (x_button) {
+            pinpoint.setHeading(0, AngleUnit.RADIANS);
+        }
+    }
+
     public void stopDriveBase() {
         driveMotorFL.setPower(0);
         driveMotorFR.setPower(0);
