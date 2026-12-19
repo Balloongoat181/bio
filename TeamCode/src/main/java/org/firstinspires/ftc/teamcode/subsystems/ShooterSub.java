@@ -45,8 +45,10 @@ public class ShooterSub {
         flywheel.setVelocityPIDFCoefficients(p, i, d, f);
     }
 
+    private int selectedRpm = 3200;
+
     public void feed(double flywheelRPM, IntakeSub intakeSub) {
-        if (flywheelRPM >  3200 - 50) {
+        if (ShooterConstants.targetRpm > 0 && flywheelRPM > ShooterConstants.targetRpm - 50) {
             feeder.setPower(0.5);
             intakeSub.intakeIn(0.75);
         } else {
@@ -54,15 +56,26 @@ public class ShooterSub {
         }
     }
 
-    public void setTargetRpm(int rpm) {
-        ShooterConstants.targetRpm = rpm;
+    public void switchRpm(boolean a_button) {
+        if (a_button) {
+            if (selectedRpm == 3200) {
+                selectedRpm = 3100;
+            } else {
+                selectedRpm = 3200;
+            }
+        }
     }
 
+
+    /*public void setTargetRpm(int rpm) {
+        ShooterConstants.targetRpm = rpm;
+    }
+**/
     public void revFlywheel(boolean b_button) {
         if (b_button) {
-            setTargetRpm(3200);
+            ShooterConstants.targetRpm = selectedRpm;
         } else {
-            setTargetRpm(2500);
+            ShooterConstants.targetRpm = 1000;
         }
     }
 

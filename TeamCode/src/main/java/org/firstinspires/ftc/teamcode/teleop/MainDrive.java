@@ -69,6 +69,10 @@ public class MainDrive extends OpMode {
         intake.intakeIn(gamepad1.left_trigger * 0.50);
         intake.intakeOut(gamepad1.left_bumper);
 
+        // Shooter Control
+        shooter.switchRpm(gamepad1.aWasPressed());
+        shooter.revFlywheel(gamepad1.b);
+
         // PID
         shooter.setPidfCoefficients(
                 ShooterConstants.p,
@@ -78,12 +82,10 @@ public class MainDrive extends OpMode {
         );
         shooter.setVelocity((ShooterConstants.targetRpm / 60) * 28);
         telemetry.addData("RPM: ", (shooter.getTps() / ShooterConstants.tpr) * 60);
+        telemetry.addData("Target RPM: ", ShooterConstants.targetRpm);
 
-        // Shooter Control
+        // Shooter Feed Control
         shooter.feed((shooter.getTps() / ShooterConstants.tpr) * 60, intake);
-        shooter.revFlywheel(gamepad1.b);
-
-
 
     }
 }
